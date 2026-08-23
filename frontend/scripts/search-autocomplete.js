@@ -15,6 +15,7 @@ let ExampleKeywords = [
     'NNE'
 ];
 
+// Data within the boxes
 const searchForm = document.getElementById('search-form');
 const resultsBox = document.querySelector('.result-box');
 const inputBox = document.getElementById('input-box');

@@ -1,0 +1,7 @@
+@apiKey = {{$dotenv API_KEY}}
+
+GET http://localhost:8000/api/quote/NVDA
+
+GET http://localhost:8000/api/search/apple
+
+GET http://localhost:8000/api/stocks

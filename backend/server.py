@@ -1,6 +1,6 @@
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-import httpx
+import httpx, asyncio
 import os
 import websockets
 import json
@@ -47,7 +47,7 @@ api_key = os.getenv("API_KEY")
 app = FastAPI()
 
 origins = [
-    "http://localhost:3000"
+    "http://127.0.0.1:5500"
 ]
 
 app.add_middleware(
@@ -89,18 +89,32 @@ async def fetch_quote(symbol: str) -> QuoteResponse:
 async def quote_stock(stock_symbol: str):
     return await fetch_quote(stock_symbol)
 
-@app.get("/api/stocks")
-async def fetch_stock_list():
+@app.get("/api/stocks/{exchange}")
+async def fetch_stock_list(exchange: str):
     async with httpx.AsyncClient() as client:
-        data = await client.get(f"https://static2.finnhub.io/file/privatedatany2/exchange/USf.json?Authorization=3_20260805105447_fea32d1ac3e5923b6a8761db_f00f88452b983027fec7adde05ff9afb54112bb0_002_20260806105447_0017_dnld")
+        data = await client.get(
+            "https://finnhub.io/api/v1/stock/symbol",
+            params={"exchange": exchange, "token": api_key}
+        )
         # https://finnhub.io/api/v1/stock/symbol?exchange=US&mic=XNYS&token={api_key}
         response = data.json()
         return response
 
+@app.post("/api/subscribe")
+async def subscribe(msg: SubscribeMsg):
+    await api_connection.send(msg.model_dump_json())
+    return {"status": "subscribed", "symbol": msg.symbol}
+
 # Websocket Connection (Finnhub Trades)
+
+@app.on_event("startup")
+async def startup():
+    asyncio.create_task(finnhub_websocket())
 
 # List of browser to server active connections 
 active_connections: list[WebSocket] = []
+
+api_connection = None
 
 # Server to Client (browser frontend)
 @app.websocket("/ws/trades")
@@ -118,11 +132,13 @@ async def websocket_trades(websocket: WebSocket):
         active_connections.remove(websocket)
 
 # Client to Server API (Finnhub)
-async def finnhub_websocket(subscribe_msg: SubscribeMsg):
-
+async def finnhub_websocket():
+    global api_connection
     # Connect with API websocket server
     async with connect(f"wss://ws.finnhub.io?token={api_key}") as ws:
-        await ws.send(subscribe_msg.model_dump_json())
+
+        # Websocket can be interacted by other functions/endpoints
+        api_connection = ws
 
         try:
             # Constant stream of raw data from server to client
@@ -132,8 +148,6 @@ async def finnhub_websocket(subscribe_msg: SubscribeMsg):
                 # json data sent from api to each connection
                 for connection in active_connections:
                     await connection.send_json(data)
-
-                print(data["type"])
 
         except websockets.exceptions.ConnectionClosed:
             print("Connection to API dropped")
