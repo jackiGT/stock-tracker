@@ -20,7 +20,8 @@ const searchForm = document.getElementById('search-form');
 const resultsBox = document.querySelector('.result-box');
 const inputBox = document.getElementById('input-box');
 
-inputBox.addEventListener('keyup', (e) => {
+// When key entered, show autocomplete stock suggestions
+inputBox.addEventListener('keyup', () => {
     let result = [];
     let input = inputBox.value;
     if(input.length > 0){
@@ -35,10 +36,11 @@ inputBox.addEventListener('keyup', (e) => {
     }
 });
 
+// Rendering of the autocomplete
 function display(result){
     const ul = document.createElement('ul');
 
-    const content = result.map((stock)=>{
+    result.map((stock)=>{
         const li = document.createElement('li');
 
         li.addEventListener('click', (e) => {
@@ -53,7 +55,6 @@ function display(result){
         
     });
 
-    console.log(resultsBox);
     resultsBox.appendChild(ul);
 
 
