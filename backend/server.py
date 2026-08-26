@@ -105,6 +105,7 @@ async def subscribe(msg: SubscribeMsg):
     await api_connection.send(msg.model_dump_json())
     return {"status": "subscribed", "symbol": msg.symbol}
 
+
 # Websocket Connection (Finnhub Trades)
 
 @app.on_event("startup")
@@ -151,3 +152,4 @@ async def finnhub_websocket():
 
         except websockets.exceptions.ConnectionClosed:
             print("Connection to API dropped")
+            # Missing reconnect to websocket (Will add later)

@@ -92,11 +92,21 @@ footer {
 .result-box ul li {
     list-style: none;
     border-radius: 3px;
-    padding-top: 15px;
-    padding-bottom: 15px;
+    padding-top: 10px;
+    padding-bottom: 10px;
     padding-left: 2px;
 }
 
 .result-box ul li:hover {
     background: #e9f3ff;
+}
+
+.result-box ul li p {
+    margin: 0px;
+    cursor: default;
+}
+
+.stock-symbol-p {
+    font-size: 10px;
+    color: darkgray;
 }

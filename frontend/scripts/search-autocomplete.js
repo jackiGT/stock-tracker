@@ -1,19 +1,13 @@
-let ExampleKeywords = [
-    'AAPL',
-    'NVDA',
-    'INTC',
-    'NOK',
-    'RBLX',
-    'RDDT',
-    'AMZN',
-    'MCD',
-    'UBER',
-    'PANW',
-    'O',
-    'NKE',
-    'PEP',
-    'NNE'
-];
+let exampleStocks = null;
+
+async function getStockData(){
+    let SP500Data = await fetch("data/sp500.json");
+    const response = await SP500Data.json();
+
+    exampleStocks = response;
+}
+
+getStockData();
 
 // Data within the boxes
 const searchForm = document.getElementById('search-form');
@@ -25,8 +19,11 @@ inputBox.addEventListener('keyup', () => {
     let result = [];
     let input = inputBox.value;
     if(input.length > 0){
-        result = ExampleKeywords.filter((keyword) => {
-            return keyword.toLowerCase().includes(input.toLowerCase());
+        // Compare user input to stock list symbol
+        result = exampleStocks.filter((keyword) => {
+            return (keyword.symbol).toLowerCase().includes(input.toLowerCase()) || 
+                (keyword.name).toLowerCase().includes(input.toLowerCase());
+
         });
     }
     display(result);
@@ -41,15 +38,29 @@ function display(result){
     const ul = document.createElement('ul');
 
     result.map((stock)=>{
+        // Store current filtered stock symbol & name
+        const symbol = stock.symbol;
+        const name = stock.name;
+
         const li = document.createElement('li');
 
-        li.addEventListener('click', (e) => {
-            inputBox.value = stock;
+        const symbolP = document.createElement('p');
+        const nameP = document.createElement('p');
+        symbolP.classList.add('stock-symbol-p')
+
+        li.addEventListener('click', () => {
+            inputBox.value = symbol;
             ul.remove();
             searchForm.requestSubmit();
 
         });
-        li.textContent = stock;
+        
+        // Store stock symbol & name to a suggestion
+        symbolP.textContent = symbol;
+        nameP.textContent = name;
+
+        li.appendChild(nameP);
+        li.appendChild(symbolP);
 
         ul.appendChild(li);
         
