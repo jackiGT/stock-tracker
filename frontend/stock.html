@@ -5,18 +5,48 @@
         <meta charset="UTF-8">
         <script src="https://kit.fontawesome.com/3a18fef00c.js" crossorigin="anonymous"></script>
         <link rel="icon" href="images/stock-chart.png">
-        <link rel="stylesheet" href="styles.css">
 
-        <title>STOCK NAME</title>
+        <link rel="stylesheet" 
+            href="https://cdnjs.cloudflare.com/ajax/libs/odometer.js/0.4.7/themes/odometer-theme-default.css" 
+            integrity="sha512-kMPqFnKueEwgQFzXLEEl671aHhQqrZLS5IP3HzqdfozaST/EgU+/wkM07JCmXFAt9GO810I//8DBonsJUzGQsQ==" 
+            crossorigin="anonymous" referrerpolicy="no-referrer"
+        >
+
+        <link rel="stylesheet" href="styles/search-bar.css">
+        <link rel="stylesheet" href="styles/stock-detail.css">
+
+        <script type="module" src="scripts/trade-tracker.js"></script>
+        
+        <title>
+            <!-- stock name here -->
+        </title>
 
     </head>
     <body>
+
+        <div id="stock-card">
+            <div class="title-section">
+                <h1 class="stock-name">
+                    <!-- Stock name here -->
+                </h1>
+
+                <p class="stock-symbol">
+                    <!-- Stock symbol here -->
+                </p>
+            </div>
+
+            <p class="stock-price odometer">
+                <!-- Stock price here -->
+            </p>
+        </div>
+        
 
         <footer>
             <p class="footer-p">Creator: Jackie Liu @ University of Rochester</p>
             <a href="mailto:jackieliuabu@gmail.com">jackieliuabu@gmail.com</a>
         </footer>
+
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/odometer.js/0.4.5/odometer.min.js"></script>
         
-        <script src="scripts/tradeTracker.js"></script>
     </body>
 </html>

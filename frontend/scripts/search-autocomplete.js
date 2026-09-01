@@ -10,9 +10,9 @@ async function getStockData(){
 getStockData();
 
 // Data within the boxes
-const searchForm = document.getElementById('search-form');
+export const searchForm = document.getElementById('search-form');
 const resultsBox = document.querySelector('.result-box');
-const inputBox = document.getElementById('input-box');
+export const inputBox = document.getElementById('input-box');
 
 // When key entered, show autocomplete stock suggestions
 inputBox.addEventListener('keyup', () => {
@@ -76,4 +76,3 @@ function display(result){
         resultsBox.appendChild(ul);
     }
 }
-

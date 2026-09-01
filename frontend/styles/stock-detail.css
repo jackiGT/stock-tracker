@@ -1,0 +1,29 @@
+
+#stock-card {
+    font-family: 'Courier New', Courier, monospace;
+    margin-top: 3%;
+    display: flex;
+    gap: 20px;
+}
+
+.title-section {
+    display: flex;
+    flex-direction: column;
+    margin-left: 5%;
+}
+
+.stock-name, .stock-symbol {
+    margin-bottom: 0px;
+    margin-top: 0px;
+
+}
+
+.stock-price {
+    font-size: large;
+    font-weight: bolder;
+    margin-bottom: 0px;
+    justify-content: center;
+    align-items: center;
+    max-width: 5%;
+    white-space: nowrap;
+}

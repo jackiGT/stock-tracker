@@ -13,6 +13,7 @@ class QuoteResponse(BaseModel):
     price: float
     change: float
     change_percent: float
+    time: int
 
 class Stock(BaseModel):
     description: str
@@ -47,6 +48,7 @@ api_key = os.getenv("API_KEY")
 app = FastAPI()
 
 origins = [
+    "http://localhost:5500",
     "http://127.0.0.1:5500"
 ]
 
@@ -82,7 +84,8 @@ async def fetch_quote(symbol: str) -> QuoteResponse:
         return QuoteResponse(
             price=raw["c"],
             change=raw["d"],
-            change_percent=raw["dp"]
+            change_percent=raw["dp"],
+            time=raw["t"]
         )
 
 @app.get("/api/quote/{stock_symbol}")
@@ -153,3 +156,4 @@ async def finnhub_websocket():
         except websockets.exceptions.ConnectionClosed:
             print("Connection to API dropped")
             # Missing reconnect to websocket (Will add later)
+            
