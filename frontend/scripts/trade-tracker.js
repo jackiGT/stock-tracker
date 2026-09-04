@@ -25,7 +25,15 @@ ws.addEventListener('open', () => {
         if(tradeData.type === "trade" && tradeData.data[0]["s"] === symbol){
             console.log(tradeData);
 
-            stockPrice.textContent = tradeData.data[0]["p"];
+            const rawPrice = tradeData.data[0]["p"];
+            const formatPrice = new Intl.NumberFormat('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }).format(rawPrice);
+
+            console.log(formatPrice);
+
+            stockPrice.textContent = formatPrice;
         }
         
     })

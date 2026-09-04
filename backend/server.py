@@ -113,7 +113,7 @@ async def subscribe(msg: SubscribeMsg):
 
 @app.on_event("startup")
 async def startup():
-    asyncio.create_task(finnhub_websocket())
+    asyncio.create_task(websocket_connect())
 
 # List of browser to server active connections 
 active_connections: list[WebSocket] = []
@@ -157,3 +157,9 @@ async def finnhub_websocket():
             print("Connection to API dropped")
             # Missing reconnect to websocket (Will add later)
             
+
+async def websocket_connect():
+    while True:
+        await finnhub_websocket()
+        print("Reconnecting websocket...")
+        await asyncio.sleep(5)

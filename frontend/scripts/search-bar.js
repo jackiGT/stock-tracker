@@ -1,5 +1,5 @@
 import { inputBox, searchForm } from "./search-autocomplete.js";
-import { fetchStock } from "./api-functions.js";
+import { fetchStock } from "./functions.js";
 
 // Go to stock page from submitting search
 searchForm.addEventListener('submit', async (e) => {

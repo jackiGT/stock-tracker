@@ -1,4 +1,4 @@
-import { fetchStock, createOdometer } from "./api-functions.js";
+import { fetchStock } from "./functions.js";
 
 // Extract query params
 const urlParams = new URLSearchParams(window.location.search);
