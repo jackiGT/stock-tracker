@@ -36,7 +36,7 @@ class TradeInfo(BaseModel):
     time: int = Field(alias="t")
     volume: float = Field(alias="v")
 
-class Trade(BaseModel):
+class Trades(BaseModel):
     data: list[TradeInfo]
     type: str
     
@@ -105,7 +105,12 @@ async def fetch_stock_list(exchange: str):
 
 @app.post("/api/subscribe")
 async def subscribe(msg: SubscribeMsg):
-    await api_connection.send(msg.model_dump_json())
+
+    if msg.symbol not in symbol_connects:
+
+        await api_connection.send(msg.model_dump_json())
+        symbol_connects[msg.symbol] = []
+
     return {"status": "subscribed", "symbol": msg.symbol}
 
 
@@ -116,16 +121,29 @@ async def startup():
     asyncio.create_task(websocket_connect())
 
 # List of browser to server active connections 
-active_connections: list[WebSocket] = []
+browser_connects: dict[WebSocket, str] = {}
+
+symbol_connects: dict[str, set[WebSocket]] = {}
 
 api_connection = None
 
 # Server to Client (browser frontend)
-@app.websocket("/ws/trades")
-async def websocket_trades(websocket: WebSocket):
+@app.websocket("/ws/trades/{stock_symbol}")
+async def websocket_trades(websocket: WebSocket, stock_symbol: str):
     # Server agrees to browser, handshake completes
     await websocket.accept()
-    active_connections.append(websocket)
+
+    # Subscribes the current requested stock
+    msg = SubscribeMsg(symbol=stock_symbol)
+
+    
+    await api_connection.send(msg.model_dump_json())
+
+    browser_connects[websocket] = stock_symbol
+    symbol_connects[stock_symbol] = {websocket}
+
+    if stock_symbol in symbol_connects:
+        symbol_connects[stock_symbol].add(websocket)
 
     try:
         while True:
@@ -133,7 +151,14 @@ async def websocket_trades(websocket: WebSocket):
             print(data)
             
     except WebSocketDisconnect:
-        active_connections.remove(websocket)
+
+        # Remove websocket from tracked connections
+        browser_connects.pop(websocket)
+        symbol_connects[stock_symbol].discard(websocket)
+
+        # If no more connections for a specific stock, remove tracking for that stock
+        if not symbol_connects[stock_symbol]:
+            symbol_connects.pop(stock_symbol)
 
 # Client to Server API (Finnhub)
 async def finnhub_websocket():
@@ -147,19 +172,23 @@ async def finnhub_websocket():
         try:
             # Constant stream of raw data from server to client
             async for raw in ws:
-                data = json.loads(raw)
+                trades = json.loads(raw)
                 
                 # json data sent from api to each connection
-                for connection in active_connections:
-                    await connection.send_json(data)
+                # for connection in active_connections:
+                #     await connection.send_json(tradeRaw)
+                if trades['type'] == 'trade':
+                    for trade in trades['data']:
+                        currentWebsockets = symbol_connects[trade['s']]
+
+                        for websocket in currentWebsockets:
+                            await websocket.send_json(trade)
 
         except websockets.exceptions.ConnectionClosed:
-            print("Connection to API dropped")
-            # Missing reconnect to websocket (Will add later)
-            
+            print("Connection to API dropped")            
 
 async def websocket_connect():
     while True:
         await finnhub_websocket()
-        print("Reconnecting websocket...")
         await asyncio.sleep(5)
+        print("Reconnecting websocket...")
