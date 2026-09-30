@@ -4,43 +4,10 @@ import httpx, asyncio
 import os
 import websockets
 import json
+import schemas
 from websockets.asyncio.client import connect
-from pydantic import BaseModel, Field
 from dotenv import load_dotenv
-
-# Pydantic Schema Models
-class QuoteResponse(BaseModel):
-    price: float
-    change: float
-    change_percent: float
-    time: int
-
-class Stock(BaseModel):
-    description: str
-    displaySymbol: str
-    symbol: str
-    type: str
-
-class SearchResponse(BaseModel):
-    count: int
-    result: list[Stock]
-
-
-class SubscribeMsg(BaseModel):
-    type: str = "subscribe"
-    symbol: str
-
-class TradeInfo(BaseModel):
-    price: float = Field(alias="p")
-    symbol: str = Field(alias="s")
-    time: int = Field(alias="t")
-    volume: float = Field(alias="v")
-
-class Trades(BaseModel):
-    data: list[TradeInfo]
-    type: str
     
-
 # Load environment variables
 load_dotenv()
 api_key = os.getenv("API_KEY")
@@ -49,7 +16,8 @@ app = FastAPI()
 
 origins = [
     "http://localhost:5500",
-    "http://127.0.0.1:5500"
+    "http://127.0.0.1:5500",
+    "http://localhost:5501"
 ]
 
 app.add_middleware(
@@ -74,14 +42,14 @@ async def search_stock(stock: str):
         response = data.json()
         return response
     
-async def fetch_quote(symbol: str) -> QuoteResponse:
+async def fetch_quote(symbol: str) -> schemas.QuoteResponse:
     async with httpx.AsyncClient() as client:
         data = await client.get(f"https://finnhub.io/api/v1/quote",
                                 params={"symbol": symbol, "token": api_key})
         
         raw = data.json()
 
-        return QuoteResponse(
+        return schemas.QuoteResponse(
             price=raw["c"],
             change=raw["d"],
             change_percent=raw["dp"],
@@ -104,7 +72,7 @@ async def fetch_stock_list(exchange: str):
         return response
 
 @app.post("/api/subscribe")
-async def subscribe(msg: SubscribeMsg):
+async def subscribe(msg: schemas.SubscribeMsg):
 
     if msg.symbol not in symbol_connects:
 
@@ -134,7 +102,7 @@ async def websocket_trades(websocket: WebSocket, stock_symbol: str):
     await websocket.accept()
 
     # Subscribes the current requested stock
-    msg = SubscribeMsg(symbol=stock_symbol)
+    msg = schemas.SubscribeMsg(symbol=stock_symbol)
 
     
     await api_connection.send(msg.model_dump_json())
