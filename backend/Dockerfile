@@ -1,5 +1,5 @@
 # Base image (using python-slim)
-FROM python:slim
+FROM python:3.13-slim
 
 # Set work directory (app)
 WORKDIR /app

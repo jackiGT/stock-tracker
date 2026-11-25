@@ -8,7 +8,7 @@ searchForm.addEventListener('submit', async (e) => {
     // inputBox value from search-autocomplete
     const searchInput = inputBox.value;
 
-    const searchData = await fetchStock(searchInput, "search");
+    const searchData = await fetchStock("search", searchInput);
 
     if(searchData.count > 0){
         const stockInfo = searchData.result[0];

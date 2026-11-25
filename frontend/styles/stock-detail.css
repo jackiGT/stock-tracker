@@ -27,3 +27,32 @@
     max-width: 5%;
     white-space: nowrap;
 }
+
+#stock-body {
+    margin: 5%;
+    display: flex;
+}
+
+/* Financial Table */
+
+#financials-table {
+    margin-left: auto;
+}
+
+.card {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;           /* lets the rounded corners clip the rows */
+  border-collapse: separate;
+  border-spacing: 0;
+  box-shadow: 0 1px 3px rgba(0,0,0,.08);
+}
+.card th, .card td { 
+    border-right: 1px solid #eee; 
+    padding: 10px;
+}
+
+.card tr + tr th, .card tr + tr td { 
+    border-top: 1px solid #eee; 
+    padding: 10px;
+}

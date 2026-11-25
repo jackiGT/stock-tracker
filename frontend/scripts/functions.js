@@ -1,6 +1,11 @@
+
+//const DNS = "http://184.197.30.54";
+const DNS = "http://127.0.0.1:8000";
+
+
 // Fetch stock identity from api using input
-export async function fetchStock(input, type){
-    const url = `http://localhost:8000/api/${type}/${input}`;
+export async function fetchStock(symbol, info){
+    const url = `${DNS}/api/${symbol}/${info}`;
 
     const data = await fetch(url);
     const json = await data.json();

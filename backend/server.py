@@ -17,7 +17,8 @@ app = FastAPI()
 origins = [
     "http://localhost:5500",
     "http://127.0.0.1:5500",
-    "http://localhost:5501"
+    "http://localhost:5501",
+    os.getenv("EC2_DNS")
 ]
 
 app.add_middleware(
@@ -27,6 +28,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 
 @app.get("/")
 def root():
@@ -44,8 +46,9 @@ async def search_stock(stock: str):
     
 async def fetch_quote(symbol: str) -> schemas.QuoteResponse:
     async with httpx.AsyncClient() as client:
-        data = await client.get(f"https://finnhub.io/api/v1/quote",
-                                params={"symbol": symbol, "token": api_key})
+        data = await client.get(
+            "https://finnhub.io/api/v1/quote",
+            params={"symbol": symbol, "token": api_key})
         
         raw = data.json()
 
@@ -56,9 +59,10 @@ async def fetch_quote(symbol: str) -> schemas.QuoteResponse:
             time=raw["t"]
         )
 
-@app.get("/api/quote/{stock_symbol}")
+@app.get("/api/{stock_symbol}/quote")
 async def quote_stock(stock_symbol: str):
     return await fetch_quote(stock_symbol)
+
 
 @app.get("/api/stocks/{exchange}")
 async def fetch_stock_list(exchange: str):
@@ -70,6 +74,17 @@ async def fetch_stock_list(exchange: str):
         # https://finnhub.io/api/v1/stock/symbol?exchange=US&mic=XNYS&token={api_key}
         response = data.json()
         return response
+
+# Basic financial info
+@app.get("/api/{stock_symbol}/{metric}")
+async def stock_metric(stock_symbol: str, metric: str):
+    async with httpx.AsyncClient() as client:
+            data = await client.get(
+                "https://finnhub.io/api/v1/stock/metric",
+                params={"symbol": stock_symbol, "metric": metric, "token": api_key})
+            
+            response = data.json()
+            return response
 
 @app.post("/api/subscribe")
 async def subscribe(msg: schemas.SubscribeMsg):
