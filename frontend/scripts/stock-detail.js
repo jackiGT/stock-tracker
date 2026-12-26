@@ -39,11 +39,11 @@ async function loadFinancial(){
     const peData = quoteData.metric.peTTM;
     const roeData = quoteData.metric.roeTTM;
 
-    stockCap.textContent = "$" + capData;
-    stockEV.textContent = "$" + evData;
-    stockEPS.textContent = "$" + epsData;
-    stockPE.textContent = "$" + peData;
-    stockROE.textContent = "$" + roeData;
+    stockCap.textContent = "$" + capData.toFixed(2);
+    stockEV.textContent = "$" + evData.toFixed(2);
+    stockEPS.textContent = "$" + epsData.toFixed(2);
+    stockPE.textContent = peData.toFixed(2);
+    stockROE.textContent = roeData.toFixed(2) + "%";
     
 }
 

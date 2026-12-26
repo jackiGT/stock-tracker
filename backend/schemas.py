@@ -19,7 +19,7 @@ class SearchResponse(BaseModel):
 
 
 class SubscribeMsg(BaseModel):
-    type: str = "subscribe"
+    type: str
     symbol: str
 
 class TradeInfo(BaseModel):

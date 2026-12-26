@@ -1,18 +1,29 @@
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from contextlib import asynccontextmanager
+from websockets.asyncio.client import connect
+from dotenv import load_dotenv
 import httpx, asyncio
 import os
 import websockets
 import json
 import schemas
-from websockets.asyncio.client import connect
-from dotenv import load_dotenv
     
 # Load environment variables
 load_dotenv()
-api_key = os.getenv("API_KEY")
+finnhub_key = os.getenv("FINNHUB_KEY")
 
-app = FastAPI()
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Startup:
+    task = asyncio.create_task(websocket_connect())
+    yield
+
+    # Shutdown:
+    task.cancel()
+
+app = FastAPI(lifespan=lifespan)
 
 origins = [
     "http://localhost:5500",
@@ -40,7 +51,7 @@ def root():
 async def search_stock(stock: str):
     async with httpx.AsyncClient() as client:
         data = await client.get(f"https://finnhub.io/api/v1/search",
-                                params={"q": stock, "exchange": "US", "token": api_key})
+                                params={"q": stock, "exchange": "US", "token": finnhub_key})
         response = data.json()
         return response
     
@@ -48,7 +59,7 @@ async def fetch_quote(symbol: str) -> schemas.QuoteResponse:
     async with httpx.AsyncClient() as client:
         data = await client.get(
             "https://finnhub.io/api/v1/quote",
-            params={"symbol": symbol, "token": api_key})
+            params={"symbol": symbol, "token": finnhub_key})
         
         raw = data.json()
 
@@ -69,9 +80,9 @@ async def fetch_stock_list(exchange: str):
     async with httpx.AsyncClient() as client:
         data = await client.get(
             "https://finnhub.io/api/v1/stock/symbol",
-            params={"exchange": exchange, "token": api_key}
+            params={"exchange": exchange, "token": finnhub_key}
         )
-        # https://finnhub.io/api/v1/stock/symbol?exchange=US&mic=XNYS&token={api_key}
+        # https://finnhub.io/api/v1/stock/symbol?exchange=US&mic=XNYS&token={finnhub_key}
         response = data.json()
         return response
 
@@ -81,27 +92,15 @@ async def stock_metric(stock_symbol: str, metric: str):
     async with httpx.AsyncClient() as client:
             data = await client.get(
                 "https://finnhub.io/api/v1/stock/metric",
-                params={"symbol": stock_symbol, "metric": metric, "token": api_key})
+                params={"symbol": stock_symbol, "metric": metric, "token": finnhub_key})
             
             response = data.json()
             return response
 
-@app.post("/api/subscribe")
-async def subscribe(msg: schemas.SubscribeMsg):
-
-    if msg.symbol not in symbol_connects:
-
-        await api_connection.send(msg.model_dump_json())
-        symbol_connects[msg.symbol] = []
-
-    return {"status": "subscribed", "symbol": msg.symbol}
-
+async def subscribe_symbol(ws, symbol: str, action: str = "subscribe"):
+    await ws.send(schemas.SubscribeMsg(type=action, symbol=symbol).model_dump_json())
 
 # Websocket Connection (Finnhub Trades)
-
-@app.on_event("startup")
-async def startup():
-    asyncio.create_task(websocket_connect())
 
 # List of browser to server active connections 
 browser_connects: dict[WebSocket, str] = {}
@@ -117,16 +116,17 @@ async def websocket_trades(websocket: WebSocket, stock_symbol: str):
     await websocket.accept()
 
     # Subscribes the current requested stock
-    msg = schemas.SubscribeMsg(symbol=stock_symbol)
-
-    
-    await api_connection.send(msg.model_dump_json())
+    # msg = schemas.SubscribeMsg(symbol=stock_symbol)
+    # await api_connection.send(msg.model_dump_json())
 
     browser_connects[websocket] = stock_symbol
-    symbol_connects[stock_symbol] = {websocket}
 
-    if stock_symbol in symbol_connects:
-        symbol_connects[stock_symbol].add(websocket)
+    if stock_symbol not in symbol_connects:
+        symbol_connects[stock_symbol] = set()
+        if api_connection:
+            await subscribe_symbol(api_connection, stock_symbol)
+
+    symbol_connects[stock_symbol].add(websocket)
 
     try:
         while True:
@@ -143,14 +143,21 @@ async def websocket_trades(websocket: WebSocket, stock_symbol: str):
         if not symbol_connects[stock_symbol]:
             symbol_connects.pop(stock_symbol)
 
+            if api_connection:
+                await subscribe_symbol(api_connection, stock_symbol, "unsubscribe")
+
 # Client to Server API (Finnhub)
 async def finnhub_websocket():
     global api_connection
+
     # Connect with API websocket server
-    async with connect(f"wss://ws.finnhub.io?token={api_key}") as ws:
+    async with connect(f"wss://ws.finnhub.io?token={finnhub_key}") as ws:
 
         # Websocket can be interacted by other functions/endpoints
         api_connection = ws
+
+        for symbol in list(symbol_connects):
+            await subscribe_symbol(ws, symbol, "subscribe")
 
         try:
             # Constant stream of raw data from server to client
@@ -161,17 +168,28 @@ async def finnhub_websocket():
                 # for connection in active_connections:
                 #     await connection.send_json(tradeRaw)
                 if trades['type'] == 'trade':
-                    for trade in trades['data']:
-                        currentWebsockets = symbol_connects[trade['s']]
 
-                        for websocket in currentWebsockets:
-                            await websocket.send_json(trade)
+                    for trade in trades['data']:
+                        currentWebsockets = symbol_connects.get(trade['s'], set())
+
+                        for websocket in list(currentWebsockets):
+                            try:
+                                await websocket.send_json(trade)
+                            except Exception:
+                                pass
 
         except websockets.exceptions.ConnectionClosed:
-            print("Connection to API dropped")            
+            print("Connection to API dropped")
+        finally:
+            api_connection = None
+
 
 async def websocket_connect():
     while True:
-        await finnhub_websocket()
+        try:
+            await finnhub_websocket()
+        except Exception as e:
+            print("Finnhub websocket error: ", e)
+
         await asyncio.sleep(5)
         print("Reconnecting websocket...")
